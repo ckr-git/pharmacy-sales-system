@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="../css/retro-style.css">
+</head>
+<body>
+    <!-- 头部 -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">连锁药店销售系统</div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="../index.html">首页</a></li>
+                    <li><a href="medicines.html">药品列表</a></li>
+                    <li><a href="cart.html">购物车</a></li>
+                    <li><a href="orders.html">我的订单</a></li>
+                    <li><a href="profile.html">个人中心</a></li>
+                    <li><a href="#" onclick="logout()">退出</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">👤 个人中心</h1>
+            <div class="decorative-line"></div>
+
+            <!-- 用户信息卡片 -->
+            <div class="card">
+                <div class="card-title">基本信息</div>
+                <div class="card-content">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 15px; font-weight: bold; width: 150px; color: var(--primary-color);">用户名</td>
+                            <td style="padding: 15px;" id="profileUsername">-</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 15px; font-weight: bold; color: var(--primary-color);">昵称</td>
+                            <td style="padding: 15px;" id="profileNickname">-</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 15px; font-weight: bold; color: var(--primary-color);">手机号</td>
+                            <td style="padding: 15px;" id="profilePhone">-</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 15px; font-weight: bold; color: var(--primary-color);">邮箱</td>
+                            <td style="padding: 15px;" id="profileEmail">-</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 15px; font-weight: bold; color: var(--primary-color);">角色</td>
+                            <td style="padding: 15px;" id="profileRole">-</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 15px; font-weight: bold; color: var(--primary-color);">会员积分</td>
+                            <td style="padding: 15px;">
+                                <span id="profilePoints" class="badge badge-success">0</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 15px; font-weight: bold; color: var(--primary-color);">注册时间</td>
+                            <td style="padding: 15px;" id="profileCreateTime">-</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 编辑信息表单 -->
+            <div class="card" style="margin-top: 30px;">
+                <div class="card-title">修改信息</div>
+                <div class="card-content">
+                    <form id="updateForm" onsubmit="handleUpdateProfile(event)">
+                        <div class="form-group">
+                            <label class="form-label">昵称</label>
+                            <input type="text" class="form-input" name="nickname" id="editNickname" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">手机号</label>
+                            <input type="tel" class="form-input" name="phone" id="editPhone" pattern="[0-9]{11}">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">邮箱</label>
+                            <input type="email" class="form-input" name="email" id="editEmail">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">性别</label>
+                            <select class="form-input" name="gender" id="editGender">
+                                <option value="0">未知</option>
+                                <option value="1">男</option>
+                                <option value="2">女</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-block">保存修改</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 会员特权说明 -->
+            <div class="card" style="margin-top: 30px;">
+                <div class="card-title">✨ 会员特权</div>
+                <div class="card-content">
+                    <div class="alert alert-info">
+                        <p><strong>积分规则：</strong></p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>每消费1元可获得1积分</li>
+                            <li>100积分可抵扣1元现金</li>
+                            <li>生日当月消费双倍积分</li>
+                            <li>邀请好友注册获得100积分</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="decorative-line"></div>
+            <p style="margin: 20px 0;">连锁药店销售管理系统</p>
+            <div class="ornament" style="margin-top: 15px;">◆ ◇ ◆</div>
+        </div>
+    </footer>
+
+    <script src="../js/api.js?v=2"></script>
+    <script>
+        // 检查登录状态
+        if (!checkAuth()) {
+            window.location.href = '../login.html';
+        }
+
+        // 加载用户信息
+        window.onload = async function() {
+            await loadUserProfile();
+        };
+
+        // 加载用户资料
+        async function loadUserProfile() {
+            const result = await API.user.getInfo();
+
+            if (result.success) {
+                const user = result.data;
+
+                // 显示用户信息
+                document.getElementById('profileUsername').textContent = user.username || '-';
+                document.getElementById('profileNickname').textContent = user.nickname || '-';
+                document.getElementById('profilePhone').textContent = user.phone || '-';
+                document.getElementById('profileEmail').textContent = user.email || '-';
+                document.getElementById('profileRole').innerHTML = `<span class="badge">${ROLE_MAP[user.role] || '-'}</span>`;
+                document.getElementById('profilePoints').textContent = user.points || 0;
+                document.getElementById('profileCreateTime').textContent = formatDate(user.createTime);
+
+                // 填充编辑表单
+                document.getElementById('editNickname').value = user.nickname || '';
+                document.getElementById('editPhone').value = user.phone || '';
+                document.getElementById('editEmail').value = user.email || '';
+                document.getElementById('editGender').value = user.gender || 0;
+
+                // 更新本地存储的用户信息
+                const userInfo = getUserInfo();
+                userInfo.nickname = user.nickname;
+                userInfo.points = user.points;
+                setUserInfo(userInfo);
+            } else {
+                showAlert('加载用户信息失败', 'error');
+            }
+        }
+
+        // 处理更新资料
+        async function handleUpdateProfile(event) {
+            event.preventDefault();
+
+            const form = event.target;
+            const userData = {
+                nickname: form.nickname.value,
+                phone: form.phone.value,
+                email: form.email.value,
+                gender: parseInt(form.gender.value)
+            };
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '保存中...';
+
+            try {
+                const result = await API.user.update(userData);
+
+                if (result.success) {
+                    showAlert('信息更新成功！', 'success');
+                    // 重新加载用户信息
+                    await loadUserProfile();
+                } else {
+                    showAlert(result.message, 'error');
+                }
+            } catch (error) {
+                showAlert('更新失败，请稍后重试', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '保存修改';
+            }
+        }
+    </script>
+</body>
+</html>

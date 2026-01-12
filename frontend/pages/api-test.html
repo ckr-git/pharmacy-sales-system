@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API测试页面 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="../css/retro-style.css">
+    <style>
+        .test-section {
+            margin: 30px 0;
+        }
+        .test-result {
+            background-color: var(--bg-color);
+            border: 2px solid var(--border-color);
+            padding: 15px;
+            margin-top: 10px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .test-btn {
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">API测试工具</div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="../index.html">返回首页</a></li>
+                    <li><a href="../login.html">登录</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">🔧 API接口测试</h1>
+            <div class="decorative-line"></div>
+
+            <!-- 连接测试 -->
+            <div class="test-section">
+                <h2 class="subtitle">1. 后端连接测试</h2>
+                <button class="btn test-btn" onclick="testConnection()">测试连接</button>
+                <div id="connectionResult" class="test-result" style="display: none;"></div>
+            </div>
+
+            <!-- 注册测试 -->
+            <div class="test-section">
+                <h2 class="subtitle">2. 用户注册测试</h2>
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <input type="text" class="form-input" id="testUsername" value="testuser001">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">密码</label>
+                    <input type="text" class="form-input" id="testPassword" value="123456">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">昵称</label>
+                    <input type="text" class="form-input" id="testNickname" value="测试用户">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">手机号</label>
+                    <input type="text" class="form-input" id="testPhone" value="13800138000">
+                </div>
+                <button class="btn test-btn" onclick="testRegister()">测试注册</button>
+                <div id="registerResult" class="test-result" style="display: none;"></div>
+            </div>
+
+            <!-- 登录测试 -->
+            <div class="test-section">
+                <h2 class="subtitle">3. 用户登录测试</h2>
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <input type="text" class="form-input" id="loginUsername" value="admin">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">密码</label>
+                    <input type="text" class="form-input" id="loginPassword" value="123456">
+                </div>
+                <button class="btn test-btn" onclick="testLogin()">测试登录</button>
+                <div id="loginResult" class="test-result" style="display: none;"></div>
+            </div>
+
+            <!-- 获取用户信息测试 -->
+            <div class="test-section">
+                <h2 class="subtitle">4. 获取用户信息测试</h2>
+                <p style="color: var(--secondary-color); margin-bottom: 10px;">需要先登录获取Token</p>
+                <button class="btn test-btn" onclick="testGetUserInfo()">获取用户信息</button>
+                <div id="userInfoResult" class="test-result" style="display: none;"></div>
+            </div>
+
+            <!-- 更新用户信息测试 -->
+            <div class="test-section">
+                <h2 class="subtitle">5. 更新用户信息测试</h2>
+                <div class="form-group">
+                    <label class="form-label">新昵称</label>
+                    <input type="text" class="form-input" id="updateNickname" value="新昵称测试">
+                </div>
+                <button class="btn test-btn" onclick="testUpdateUser()">更新用户信息</button>
+                <div id="updateResult" class="test-result" style="display: none;"></div>
+            </div>
+
+            <!-- 批量测试 -->
+            <div class="test-section">
+                <h2 class="subtitle">6. 批量测试</h2>
+                <button class="btn" onclick="runAllTests()">运行所有测试</button>
+                <button class="btn btn-secondary" onclick="clearResults()">清除结果</button>
+            </div>
+
+            <!-- 系统状态 -->
+            <div class="card" style="margin-top: 30px;">
+                <div class="card-title">📊 系统状态</div>
+                <div class="card-content">
+                    <p><strong>后端地址：</strong><span id="apiUrl">http://localhost:8080/api</span></p>
+                    <p><strong>前端地址：</strong><span id="frontendUrl">http://localhost:8081</span></p>
+                    <p><strong>当前Token：</strong><span id="currentToken" style="word-break: break-all;">未登录</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="decorative-line"></div>
+            <p style="margin: 20px 0;">连锁药店销售管理系统 - API测试工具</p>
+            <div class="ornament" style="margin-top: 15px;">◆ ◇ ◆</div>
+        </div>
+    </footer>
+
+    <script src="../js/api.js?v=2"></script>
+    <script>
+        // 显示结果
+        function showResult(elementId, data) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.textContent = JSON.stringify(data, null, 2);
+            updateTokenDisplay();
+        }
+
+        // 更新Token显示
+        function updateTokenDisplay() {
+            const token = getToken();
+            document.getElementById('currentToken').textContent = token || '未登录';
+        }
+
+        // 测试连接
+        async function testConnection() {
+            const result = document.getElementById('connectionResult');
+            result.style.display = 'block';
+            result.textContent = '正在测试连接...';
+
+            try {
+                const response = await fetch(API_BASE_URL + '/user/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: 'test', password: 'test' })
+                });
+
+                if (response.ok || response.status === 500) {
+                    showResult('connectionResult', {
+                        status: '✅ 后端连接成功',
+                        statusCode: response.status,
+                        message: '后端服务正常运行'
+                    });
+                } else {
+                    showResult('connectionResult', {
+                        status: '⚠️ 后端响应异常',
+                        statusCode: response.status
+                    });
+                }
+            } catch (error) {
+                showResult('connectionResult', {
+                    status: '❌ 连接失败',
+                    error: error.message,
+                    message: '请确认后端服务已启动'
+                });
+            }
+        }
+
+        // 测试注册
+        async function testRegister() {
+            const username = document.getElementById('testUsername').value;
+            const password = document.getElementById('testPassword').value;
+            const nickname = document.getElementById('testNickname').value;
+            const phone = document.getElementById('testPhone').value;
+
+            const result = await API.user.register({
+                username, password, nickname, phone
+            });
+
+            showResult('registerResult', result);
+        }
+
+        // 测试登录
+        async function testLogin() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            const result = await API.user.login(username, password);
+
+            if (result.success) {
+                Storage.set('token', result.data.token);
+                Storage.set('userInfo', {
+                    userId: result.data.userId,
+                    username: result.data.username,
+                    nickname: result.data.nickname,
+                    role: result.data.role,
+                    points: result.data.points
+                });
+            }
+
+            showResult('loginResult', result);
+        }
+
+        // 测试获取用户信息
+        async function testGetUserInfo() {
+            const token = getToken();
+            if (!token) {
+                showResult('userInfoResult', {
+                    success: false,
+                    message: '请先登录获取Token'
+                });
+                return;
+            }
+
+            const result = await API.user.getInfo();
+            showResult('userInfoResult', result);
+        }
+
+        // 测试更新用户信息
+        async function testUpdateUser() {
+            const token = getToken();
+            if (!token) {
+                showResult('updateResult', {
+                    success: false,
+                    message: '请先登录获取Token'
+                });
+                return;
+            }
+
+            const nickname = document.getElementById('updateNickname').value;
+            const result = await API.user.update({ nickname });
+            showResult('updateResult', result);
+        }
+
+        // 运行所有测试
+        async function runAllTests() {
+            showAlert('开始运行所有测试...', 'info');
+
+            await testConnection();
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            await testLogin();
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            await testGetUserInfo();
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            showAlert('所有测试完成！', 'success');
+        }
+
+        // 清除结果
+        function clearResults() {
+            const results = document.querySelectorAll('.test-result');
+            results.forEach(result => {
+                result.style.display = 'none';
+                result.textContent = '';
+            });
+            showAlert('已清除所有测试结果', 'info');
+        }
+
+        // 页面加载
+        window.onload = function() {
+            document.getElementById('apiUrl').textContent = API_BASE_URL;
+            updateTokenDisplay();
+        };
+    </script>
+</body>
+</html>

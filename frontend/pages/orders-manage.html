@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>订单管理 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="../css/retro-style.css">
+    <style>
+        .order-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .order-table th, .order-table td {
+            border: 2px solid var(--border-color); padding: 10px; text-align: left;
+        }
+        .order-table th { background: var(--bg-color); color: var(--primary-color); }
+        .order-table tr:hover { background: var(--bg-color); }
+        .filter-bar { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .status-0 { color: orange; } .status-1 { color: blue; }
+        .status-2 { color: purple; } .status-3 { color: green; } .status-4 { color: red; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 1000; overflow-y: auto; }
+        .modal-content { background: var(--paper-color); margin: 5% auto; padding: 30px;
+            max-width: 700px; border: 3px solid var(--border-color); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">订单管理</div>
+            <nav><ul class="nav-menu">
+                <li><a href="admin.html">控制台</a></li>
+                <li><a href="orders-manage.html">订单管理</a></li>
+                <li><a href="medicines-manage.html">药品管理</a></li>
+                <li><a href="#" onclick="logout()">退出</a></li>
+            </ul></nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">📦 订单管理</h1>
+            <div class="decorative-line"></div>
+
+            <div class="filter-bar">
+                <input type="text" id="searchOrderNo" class="form-input" placeholder="搜索订单号..." style="width:200px;">
+                <select id="filterStatus" class="form-input" style="width:150px;">
+                    <option value="">全部状态</option>
+                    <option value="0">待支付</option>
+                    <option value="1">已支付</option>
+                    <option value="2">配送中</option>
+                    <option value="3">已完成</option>
+                    <option value="4">已取消</option>
+                </select>
+                <button class="btn" onclick="loadOrders()">搜索</button>
+            </div>
+
+            <table class="order-table">
+                <thead><tr>
+                    <th>订单号</th><th>用户ID</th><th>金额</th>
+                    <th>状态</th><th>下单时间</th><th>操作</th>
+                </tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+            <div id="pagination" style="margin-top:20px;text-align:center;"></div>
+        </div>
+    </div>
+
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <h2>订单详情</h2>
+            <div id="orderInfo"></div>
+            <h3 style="margin-top:20px;">订单商品</h3>
+            <div id="orderItems"></div>
+            <div style="margin-top:20px;text-align:right;">
+                <button class="btn btn-secondary" onclick="closeModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p>连锁药店销售管理系统 - 订单管理</p>
+        </div>
+    </footer>
+
+    <script src="../js/api.js?v=2"></script>
+    <script>
+        let currentPage = 1; const pageSize = 10;
+        if (!checkAuth()) window.location.href = '../login.html';
+        const userInfo = getUserInfo();
+        if (userInfo.role !== 3) {
+            showAlert('需要管理员权限', 'error');
+            setTimeout(() => window.location.href = '../index.html', 2000);
+        }
+        window.onload = () => loadOrders();
+
+        async function loadOrders() {
+            const orderNo = document.getElementById('searchOrderNo').value;
+            const status = document.getElementById('filterStatus').value;
+            const result = await API.order.listAll(currentPage, pageSize,
+                status !== '' ? parseInt(status) : null, orderNo || null);
+            if (result.success) {
+                renderTable(result.data.records || []);
+                renderPagination(result.data.total || 0);
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            if (!data.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">暂无订单</td></tr>';
+                return;
+            }
+            let html = '';
+            data.forEach(item => {
+                let actions = `<button class="btn btn-secondary" onclick="viewDetail(${item.id})">详情</button> `;
+                if (item.status === 1) {
+                    actions += `<button class="btn" onclick="shipOrder(${item.id})">发货</button>`;
+                }
+                html += `<tr>
+                    <td>${item.orderNo}</td>
+                    <td>${item.userId}</td>
+                    <td>¥${parseFloat(item.actualAmount).toFixed(2)}</td>
+                    <td class="status-${item.status}">${ORDER_STATUS_MAP[item.status]}</td>
+                    <td>${formatDate(item.createTime)}</td>
+                    <td>${actions}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function renderPagination(total) {
+            const pages = Math.ceil(total / pageSize);
+            let html = '';
+            for (let i = 1; i <= pages; i++) {
+                html += `<button class="btn ${i===currentPage?'':'btn-secondary'}"
+                    onclick="goPage(${i})" style="margin:0 5px;">${i}</button>`;
+            }
+            document.getElementById('pagination').innerHTML = html;
+        }
+
+        function goPage(p) { currentPage = p; loadOrders(); }
+
+        async function viewDetail(id) {
+            const [orderRes, detailsRes] = await Promise.all([
+                API.order.detail(id),
+                API.order.details(id)
+            ]);
+            if (orderRes.success) {
+                const o = orderRes.data;
+                document.getElementById('orderInfo').innerHTML = `
+                    <p><strong>订单号：</strong>${o.orderNo}</p>
+                    <p><strong>状态：</strong>${ORDER_STATUS_MAP[o.status]}</p>
+                    <p><strong>总金额：</strong>¥${parseFloat(o.actualAmount).toFixed(2)}</p>
+                    <p><strong>收货人：</strong>${o.receiverName || '-'}</p>
+                    <p><strong>电话：</strong>${o.receiverPhone || '-'}</p>
+                    <p><strong>地址：</strong>${o.receiverAddress || '-'}</p>
+                    <p><strong>下单时间：</strong>${formatDate(o.createTime)}</p>
+                    <p><strong>支付方式：</strong>${PAYMENT_METHOD_MAP[o.paymentMethod] || '-'}</p>
+                `;
+            }
+            if (detailsRes.success && detailsRes.data) {
+                let itemsHtml = '<table class="order-table"><tr><th>药品</th><th>单价</th><th>数量</th><th>小计</th></tr>';
+                detailsRes.data.forEach(d => {
+                    itemsHtml += `<tr>
+                        <td>${d.medicineName}</td>
+                        <td>¥${parseFloat(d.price).toFixed(2)}</td>
+                        <td>${d.quantity}</td>
+                        <td>¥${parseFloat(d.totalPrice).toFixed(2)}</td>
+                    </tr>`;
+                });
+                itemsHtml += '</table>';
+                document.getElementById('orderItems').innerHTML = itemsHtml;
+            }
+            document.getElementById('detailModal').style.display = 'block';
+        }
+
+        function closeModal() { document.getElementById('detailModal').style.display = 'none'; }
+
+        async function shipOrder(id) {
+            if (!confirm('确定发货此订单？')) return;
+            const result = await API.order.ship(id);
+            if (result.success) { showAlert('发货成功', 'success'); loadOrders(); }
+            else { showAlert(result.message || '发货失败', 'error'); }
+        }
+    </script>
+</body>
+</html>

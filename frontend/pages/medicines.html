@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>药品列表 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="../css/retro-style.css">
+    <style>
+        .medicine-card {
+            background-color: var(--paper-color);
+            border: 2px solid var(--border-color);
+            border-radius: 3px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .medicine-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 4px 4px 12px var(--shadow-color);
+        }
+
+        .medicine-image {
+            width: 100%;
+            height: 200px;
+            background-color: var(--bg-color);
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .medicine-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .medicine-price {
+            font-size: 24px;
+            color: var(--secondary-color);
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .search-box input {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">连锁药店销售系统</div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="../index.html">首页</a></li>
+                    <li><a href="medicines.html">药品列表</a></li>
+                    <li><a href="cart.html">购物车</a></li>
+                    <li><a href="orders.html">我的订单</a></li>
+                    <li><a href="profile.html">个人中心</a></li>
+                    <li><a href="#" onclick="logout()">退出</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">💊 药品列表</h1>
+            <div class="decorative-line"></div>
+
+            <!-- 搜索框 -->
+            <div class="search-box">
+                <input type="text" class="form-input" placeholder="搜索药品名称..." id="searchInput">
+                <button class="btn" onclick="searchMedicines()">搜索</button>
+            </div>
+
+            <!-- 分类筛选 -->
+            <div style="margin-bottom: 30px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-secondary" onclick="filterCategory('all')">全部</button>
+                <button class="btn btn-secondary" onclick="filterCategory(1)">感冒用药</button>
+                <button class="btn btn-secondary" onclick="filterCategory(2)">消化系统</button>
+                <button class="btn btn-secondary" onclick="filterCategory(3)">心血管</button>
+                <button class="btn btn-secondary" onclick="filterCategory(4)">维生素</button>
+            </div>
+
+            <!-- 药品列表 -->
+            <div id="medicinesList" class="grid">
+                <div class="alert alert-info">
+                    <p style="text-align: center; padding: 40px 20px;">
+                        💊 暂无药品数据<br><br>
+                        <small style="color: var(--secondary-color);">此功能需要后端添加药品管理API接口</small>
+                    </p>
+                </div>
+
+                <!-- 药品示例模板（隐藏） -->
+                <div class="medicine-card" style="display: none;" id="medicineTemplate">
+                    <div class="medicine-image">💊</div>
+                    <div class="medicine-name">999感冒灵颗粒</div>
+                    <div style="font-size: 14px; color: var(--text-color); margin-bottom: 10px;">
+                        <p><strong>规格：</strong>10g*9袋</p>
+                        <p><strong>厂家：</strong>某某制药有限公司</p>
+                    </div>
+                    <div class="medicine-price">¥15.80</div>
+                    <div style="margin-top: 15px;">
+                        <span class="badge badge-success">在售</span>
+                        <span class="badge">非处方药</span>
+                    </div>
+                    <button class="btn btn-block" style="margin-top: 15px;" onclick="addToCart(this)">
+                        加入购物车
+                    </button>
+                </div>
+            </div>
+
+            <!-- API说明 -->
+            <div class="card" style="margin-top: 30px;">
+                <div class="card-title">📌 开发说明</div>
+                <div class="card-content">
+                    <p style="margin-bottom: 15px;"><strong>需要后端添加以下API接口：</strong></p>
+                    <pre style="background-color: var(--bg-color); padding: 15px; border-left: 4px solid var(--primary-color); overflow-x: auto; font-family: monospace; font-size: 14px;">
+GET  /api/medicine/list           # 获取药品列表
+GET  /api/medicine/detail/{id}    # 获取药品详情
+GET  /api/medicine/search?q=xxx   # 搜索药品
+GET  /api/medicine/category/{id}  # 按分类获取药品</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="decorative-line"></div>
+            <p style="margin: 20px 0;">连锁药店销售管理系统</p>
+            <div class="ornament" style="margin-top: 15px;">◆ ◇ ◆</div>
+        </div>
+    </footer>
+
+    <script src="../js/api.js?v=2"></script>
+    <script>
+        // 检查登录状态
+        if (!checkAuth()) {
+            window.location.href = '../login.html';
+        }
+
+        // 搜索药品
+        async function searchMedicines() {
+            const keyword = document.getElementById('searchInput').value;
+            if (keyword) {
+                const result = await API.medicine.search(keyword);
+                if (result.success) {
+                    renderMedicines(result.data);
+                }
+            } else {
+                loadMedicines();
+            }
+        }
+
+        // 分类筛选
+        async function filterCategory(categoryId) {
+            if (categoryId === 'all') {
+                loadMedicines();
+            } else {
+                const result = await API.medicine.list(1, 20, '', categoryId);
+                if (result.success) {
+                    renderMedicines(result.data.records || []);
+                }
+            }
+        }
+
+        // 加入购物车
+        async function addToCart(medicineId) {
+            const result = await API.cart.add(medicineId, 1);
+            if (result.success) {
+                showAlert('已加入购物车', 'success');
+            } else {
+                showAlert(result.message || '添加失败', 'error');
+            }
+        }
+
+        // 页面加载
+        window.onload = function() {
+            loadMedicines();
+        };
+
+        // 加载药品列表
+        async function loadMedicines() {
+            const result = await API.medicine.list(1, 20);
+            if (result.success) {
+                renderMedicines(result.data.records || []);
+            }
+        }
+
+        // 渲染药品列表
+        function renderMedicines(medicines) {
+            const container = document.getElementById('medicinesList');
+            if (!medicines || medicines.length === 0) {
+                container.innerHTML = '<div class="alert alert-info"><p>暂无药品数据</p></div>';
+                return;
+            }
+            let html = '';
+            medicines.forEach(med => {
+                html += `<div class="medicine-card">
+                    <div class="medicine-image">💊</div>
+                    <div class="medicine-name">${med.name}</div>
+                    <div style="font-size:14px;color:var(--text-color);margin-bottom:10px;">
+                        <p><strong>规格：</strong>${med.specification || '-'}</p>
+                        <p><strong>厂家：</strong>${med.manufacturer || '-'}</p>
+                    </div>
+                    <div class="medicine-price">¥${parseFloat(med.price).toFixed(2)}</div>
+                    <button class="btn btn-block" style="margin-top:15px;" onclick="addToCart(${med.id})">加入购物车</button>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

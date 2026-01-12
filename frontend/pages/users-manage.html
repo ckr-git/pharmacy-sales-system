@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="../css/retro-style.css">
+    <style>
+        .user-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .user-table th, .user-table td {
+            border: 2px solid var(--border-color); padding: 10px; text-align: left;
+        }
+        .user-table th { background: var(--bg-color); color: var(--primary-color); }
+        .user-table tr:hover { background: var(--bg-color); }
+        .filter-bar { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .status-on { color: green; } .status-off { color: red; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">用户管理</div>
+            <nav><ul class="nav-menu">
+                <li><a href="admin.html">控制台</a></li>
+                <li><a href="users-manage.html">用户管理</a></li>
+                <li><a href="orders-manage.html">订单管理</a></li>
+                <li><a href="#" onclick="logout()">退出</a></li>
+            </ul></nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">👥 用户管理</h1>
+            <div class="decorative-line"></div>
+
+            <div class="filter-bar">
+                <input type="text" id="searchKeyword" class="form-input" placeholder="搜索用户名/昵称..." style="width:200px;">
+                <button class="btn" onclick="loadUsers()">搜索</button>
+            </div>
+
+            <table class="user-table">
+                <thead><tr>
+                    <th>ID</th><th>用户名</th><th>昵称</th><th>手机</th>
+                    <th>角色</th><th>积分</th><th>状态</th><th>操作</th>
+                </tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+            <div id="pagination" style="margin-top:20px;text-align:center;"></div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content"><p>连锁药店销售管理系统 - 用户管理</p></div>
+    </footer>
+
+    <script src="../js/api.js?v=2"></script>
+    <script>
+        let currentPage = 1; const pageSize = 10;
+        if (!checkAuth()) window.location.href = '../login.html';
+        const userInfo = getUserInfo();
+        if (userInfo.role !== 3) {
+            showAlert('需要管理员权限', 'error');
+            setTimeout(() => window.location.href = '../index.html', 2000);
+        }
+        window.onload = () => loadUsers();
+
+        async function loadUsers() {
+            const keyword = document.getElementById('searchKeyword').value;
+            const result = await API.user.list(currentPage, pageSize, keyword || null);
+            if (result.success) {
+                renderTable(result.data.records || []);
+                renderPagination(result.data.total || 0);
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            if (!data.length) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">暂无数据</td></tr>';
+                return;
+            }
+            let html = '';
+            data.forEach(item => {
+                html += `<tr>
+                    <td>${item.id}</td>
+                    <td>${item.username}</td>
+                    <td>${item.nickname || '-'}</td>
+                    <td>${item.phone || '-'}</td>
+                    <td>${ROLE_MAP[item.role] || '-'}</td>
+                    <td>${item.points || 0}</td>
+                    <td class="${item.status===1?'status-on':'status-off'}">${item.status===1?'正常':'禁用'}</td>
+                    <td>
+                        <button class="btn btn-secondary" onclick="toggleStatus(${item.id},${item.status})">
+                            ${item.status===1?'禁用':'启用'}
+                        </button>
+                    </td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function renderPagination(total) {
+            const pages = Math.ceil(total / pageSize);
+            let html = '';
+            for (let i = 1; i <= pages; i++) {
+                html += `<button class="btn ${i===currentPage?'':'btn-secondary'}" onclick="goPage(${i})" style="margin:0 5px;">${i}</button>`;
+            }
+            document.getElementById('pagination').innerHTML = html;
+        }
+
+        function goPage(p) { currentPage = p; loadUsers(); }
+
+        async function toggleStatus(id, currentStatus) {
+            const newStatus = currentStatus === 1 ? 0 : 1;
+            const result = await API.user.updateStatus(id, newStatus);
+            if (result.success) { showAlert(result.data, 'success'); loadUsers(); }
+            else { showAlert(result.message || '操作失败', 'error'); }
+        }
+    </script>
+</body>
+</html>

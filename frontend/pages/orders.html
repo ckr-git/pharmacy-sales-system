@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的订单 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="../css/retro-style.css">
+</head>
+<body>
+    <!-- 头部 -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">连锁药店销售系统</div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="../index.html">首页</a></li>
+                    <li><a href="medicines.html">药品列表</a></li>
+                    <li><a href="cart.html">购物车</a></li>
+                    <li><a href="orders.html">我的订单</a></li>
+                    <li><a href="profile.html">个人中心</a></li>
+                    <li><a href="#" onclick="logout()">退出</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">📋 我的订单</h1>
+            <div class="decorative-line"></div>
+
+            <!-- 订单筛选 -->
+            <div style="margin: 30px 0; display: flex; gap: 15px; flex-wrap: wrap;">
+                <button class="btn" onclick="filterOrders('all')">全部订单</button>
+                <button class="btn btn-secondary" onclick="filterOrders(0)">待支付</button>
+                <button class="btn btn-secondary" onclick="filterOrders(1)">已支付</button>
+                <button class="btn btn-secondary" onclick="filterOrders(2)">配送中</button>
+                <button class="btn btn-secondary" onclick="filterOrders(3)">已完成</button>
+                <button class="btn btn-secondary" onclick="filterOrders(4)">已取消</button>
+            </div>
+
+            <!-- 订单列表 -->
+            <div id="ordersList">
+                <div class="alert alert-info">
+                    <p style="text-align: center; padding: 40px 20px;">
+                        📦 暂无订单数据<br><br>
+                        <small style="color: var(--secondary-color);">此功能需要后端添加订单管理API接口</small>
+                    </p>
+                </div>
+
+                <!-- 订单示例模板（隐藏） -->
+                <div class="card" style="display: none;" id="orderTemplate">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; margin-bottom: 15px;">
+                        <div>
+                            <strong style="color: var(--primary-color);">订单号：</strong>
+                            <span class="order-no">ORDER202501010001</span>
+                        </div>
+                        <div>
+                            <span class="badge order-status">待支付</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 15px;">
+                        <p><strong style="color: var(--secondary-color);">下单时间：</strong><span class="order-time">2025-01-01 12:00</span></p>
+                        <p><strong style="color: var(--secondary-color);">订单金额：</strong><span class="order-amount">¥100.00</span></p>
+                        <p><strong style="color: var(--secondary-color);">支付方式：</strong><span class="order-payment">支付宝</span></p>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                        <button class="btn btn-secondary" onclick="viewOrderDetail(this)">查看详情</button>
+                        <button class="btn" onclick="cancelOrder(this)" style="display: none;">取消订单</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API说明 -->
+            <div class="card" style="margin-top: 30px;">
+                <div class="card-title">📌 开发说明</div>
+                <div class="card-content">
+                    <p style="margin-bottom: 15px;"><strong>需要后端添加以下API接口：</strong></p>
+                    <pre style="background-color: var(--bg-color); padding: 15px; border-left: 4px solid var(--primary-color); overflow-x: auto; font-family: monospace; font-size: 14px;">
+GET  /api/order/list          # 获取订单列表
+GET  /api/order/detail/{id}   # 获取订单详情
+POST /api/order/create        # 创建订单
+PUT  /api/order/cancel/{id}   # 取消订单
+PUT  /api/order/pay/{id}      # 支付订单</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="decorative-line"></div>
+            <p style="margin: 20px 0;">连锁药店销售管理系统</p>
+            <div class="ornament" style="margin-top: 15px;">◆ ◇ ◆</div>
+        </div>
+    </footer>
+
+    <script src="../js/api.js?v=2"></script>
+    <script>
+        // 检查登录状态
+        if (!checkAuth()) {
+            window.location.href = '../login.html';
+        }
+
+        // 筛选订单
+        async function filterOrders(status) {
+            if (status === 'all') {
+                loadOrders();
+            } else {
+                loadOrders(status);
+            }
+        }
+
+        // 查看订单详情
+        function viewOrderDetail(btn) {
+            showAlert('订单详情功能需要后端API支持', 'info');
+        }
+
+        // 取消订单
+        function cancelOrder(btn) {
+            if (confirm('确定要取消这个订单吗？')) {
+                showAlert('取消订单功能需要后端API支持', 'info');
+            }
+        }
+
+        // 页面加载
+        window.onload = function() {
+            loadOrders();
+        };
+
+        // 加载订单列表
+        async function loadOrders(status = null) {
+            const result = await API.order.list(1, 20, status);
+            if (result.success) {
+                renderOrders(result.data.records || []);
+            }
+        }
+
+        // 渲染订单列表
+        function renderOrders(orders) {
+            const container = document.getElementById('ordersList');
+            if (!orders || orders.length === 0) {
+                container.innerHTML = '<div class="alert alert-info"><p>暂无订单数据</p></div>';
+                return;
+            }
+            let html = '';
+            orders.forEach(order => {
+                let actions = '';
+                if (order.status === 0) {
+                    actions = `<button class="btn" onclick="payOrder(${order.id})">支付</button>
+                               <button class="btn btn-secondary" onclick="cancelOrder(${order.id})">取消</button>`;
+                } else if (order.status === 2) {
+                    actions = `<button class="btn" onclick="confirmOrder(${order.id})">确认收货</button>`;
+                }
+                html += `<div class="card" style="margin-bottom:15px;">
+                    <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--border-color);padding-bottom:15px;margin-bottom:15px;">
+                        <div><strong>订单号：</strong>${order.orderNo}</div>
+                        <div><span class="badge">${ORDER_STATUS_MAP[order.status]}</span></div>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <p><strong>下单时间：</strong>${formatDate(order.createTime)}</p>
+                        <p><strong>订单金额：</strong>${formatPrice(order.actualAmount)}</p>
+                    </div>
+                    <div style="display:flex;gap:10px;justify-content:flex-end;">${actions}</div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        async function payOrder(id) {
+            const method = prompt('选择支付方式：1-支付宝 2-微信 3-银行卡', '1');
+            if (!method) return;
+            const result = await API.order.pay(id, parseInt(method));
+            if (result.success) { showAlert('支付成功', 'success'); loadOrders(); }
+            else { showAlert(result.message || '支付失败', 'error'); }
+        }
+
+        async function cancelOrder(id) {
+            if (!confirm('确定取消此订单？')) return;
+            const result = await API.order.cancel(id);
+            if (result.success) { showAlert('已取消', 'success'); loadOrders(); }
+            else { showAlert(result.message || '取消失败', 'error'); }
+        }
+
+        async function confirmOrder(id) {
+            const result = await API.order.confirm(id);
+            if (result.success) { showAlert('已确认收货', 'success'); loadOrders(); }
+            else { showAlert(result.message || '操作失败', 'error'); }
+        }
+    </script>
+</body>
+</html>

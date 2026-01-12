@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>购物车 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="../css/retro-style.css">
+    <style>
+        .cart-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 2px solid var(--border-color);
+            gap: 20px;
+        }
+        .cart-item:last-child { border-bottom: none; }
+        .cart-item-image {
+            width: 80px;
+            height: 80px;
+            background-color: var(--bg-color);
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+        .cart-item-info { flex: 1; }
+        .cart-item-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+        .cart-item-price {
+            font-size: 20px;
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .quantity-btn {
+            width: 32px;
+            height: 32px;
+            border: 2px solid var(--border-color);
+            background: var(--paper-color);
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .quantity-btn:hover { background: var(--bg-color); }
+        .quantity-input {
+            width: 50px;
+            text-align: center;
+            border: 2px solid var(--border-color);
+            padding: 5px;
+        }
+        .cart-summary {
+            background: var(--bg-color);
+            padding: 20px;
+            border: 2px solid var(--border-color);
+            margin-top: 20px;
+        }
+        .cart-total {
+            font-size: 24px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">连锁药店销售系统</div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="../index.html">首页</a></li>
+                    <li><a href="medicines.html">药品列表</a></li>
+                    <li><a href="cart.html">购物车</a></li>
+                    <li><a href="orders.html">我的订单</a></li>
+                    <li><a href="profile.html">个人中心</a></li>
+                    <li><a href="#" onclick="logout()">退出</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">🛒 购物车</h1>
+            <div class="decorative-line"></div>
+
+            <div id="cartList">
+                <div class="alert alert-info">
+                    <p style="text-align: center; padding: 20px;">加载中...</p>
+                </div>
+            </div>
+
+            <div class="cart-summary" id="cartSummary" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <span>共 <strong id="totalCount">0</strong> 件商品</span>
+                    </div>
+                    <div class="cart-total">
+                        合计: <span id="totalPrice">¥0.00</span>
+                    </div>
+                </div>
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <button class="btn btn-secondary" onclick="clearCart()">清空购物车</button>
+                    <button class="btn" onclick="showCheckoutForm()">去结算</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结算表单 -->
+        <div class="paper" id="checkoutForm" style="margin-top: 30px; display: none;">
+            <h2 class="subtitle">📝 填写收货信息</h2>
+            <div class="decorative-line"></div>
+            <form onsubmit="submitOrder(event)">
+                <div class="form-group">
+                    <label class="form-label">收货人姓名 *</label>
+                    <input type="text" id="receiverName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">联系电话 *</label>
+                    <input type="tel" id="receiverPhone" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">收货地址 *</label>
+                    <textarea id="receiverAddress" class="form-input" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">备注</label>
+                    <textarea id="orderRemark" class="form-input" rows="2"></textarea>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn">提交订单</button>
+                    <button type="button" class="btn btn-secondary" onclick="hideCheckoutForm()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="decorative-line"></div>
+            <p style="margin: 20px 0;">连锁药店销售管理系统</p>
+            <div class="ornament" style="margin-top: 15px;">◆ ◇ ◆</div>
+        </div>
+    </footer>
+
+    <script src="../js/api.js?v=2"></script>
+    <script>
+        if (!checkAuth()) {
+            window.location.href = '../login.html';
+        }
+
+        let cartItems = [];
+
+        window.onload = function() {
+            loadCart();
+        };
+
+        async function loadCart() {
+            const result = await API.cart.list();
+            if (result.success) {
+                cartItems = result.data || [];
+                renderCart();
+            } else {
+                showAlert(result.message || '加载失败', 'error');
+            }
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cartList');
+            const summary = document.getElementById('cartSummary');
+
+            if (!cartItems || cartItems.length === 0) {
+                container.innerHTML = '<div class="alert alert-info"><p style="text-align:center;padding:40px;">购物车是空的，<a href="medicines.html">去选购</a></p></div>';
+                summary.style.display = 'none';
+                return;
+            }
+
+            let html = '';
+            let totalCount = 0;
+            let totalPrice = 0;
+
+            cartItems.forEach(item => {
+                const medicine = item.medicine || {};
+                const price = parseFloat(medicine.price) || 0;
+                const subtotal = price * item.quantity;
+                totalCount += item.quantity;
+                totalPrice += subtotal;
+
+                html += `<div class="cart-item" data-id="${item.id}">
+                    <div class="cart-item-image">💊</div>
+                    <div class="cart-item-info">
+                        <div class="cart-item-name">${medicine.name || '未知药品'}</div>
+                        <div style="color: var(--text-color); font-size: 14px;">
+                            规格: ${medicine.specification || '-'}
+                        </div>
+                        <div class="cart-item-price">¥${price.toFixed(2)}</div>
+                    </div>
+                    <div class="quantity-control">
+                        <button class="quantity-btn" onclick="updateQuantity(${item.id}, ${item.quantity - 1})">-</button>
+                        <input type="number" class="quantity-input" value="${item.quantity}" min="1"
+                               onchange="updateQuantity(${item.id}, this.value)">
+                        <button class="quantity-btn" onclick="updateQuantity(${item.id}, ${item.quantity + 1})">+</button>
+                    </div>
+                    <div style="width: 100px; text-align: right;">
+                        <div style="font-weight: bold; color: var(--secondary-color);">¥${subtotal.toFixed(2)}</div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="removeItem(${item.id})">删除</button>
+                </div>`;
+            });
+
+            container.innerHTML = html;
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('totalPrice').textContent = '¥' + totalPrice.toFixed(2);
+            summary.style.display = 'block';
+        }
+
+        async function updateQuantity(id, quantity) {
+            quantity = parseInt(quantity);
+            if (quantity < 1) {
+                if (confirm('确定要删除该商品吗？')) {
+                    removeItem(id);
+                }
+                return;
+            }
+            const result = await API.cart.update(id, quantity);
+            if (result.success) {
+                loadCart();
+            } else {
+                showAlert(result.message || '更新失败', 'error');
+            }
+        }
+
+        async function removeItem(id) {
+            const result = await API.cart.delete(id);
+            if (result.success) {
+                showAlert('已删除', 'success');
+                loadCart();
+            } else {
+                showAlert(result.message || '删除失败', 'error');
+            }
+        }
+
+        async function clearCart() {
+            if (!confirm('确定要清空购物车吗？')) return;
+            const result = await API.cart.clear();
+            if (result.success) {
+                showAlert('已清空', 'success');
+                loadCart();
+            } else {
+                showAlert(result.message || '清空失败', 'error');
+            }
+        }
+
+        function showCheckoutForm() {
+            if (cartItems.length === 0) {
+                showAlert('购物车是空的', 'warning');
+                return;
+            }
+            document.getElementById('checkoutForm').style.display = 'block';
+            document.getElementById('checkoutForm').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideCheckoutForm() {
+            document.getElementById('checkoutForm').style.display = 'none';
+        }
+
+        async function submitOrder(event) {
+            event.preventDefault();
+
+            const receiverName = document.getElementById('receiverName').value.trim();
+            const receiverPhone = document.getElementById('receiverPhone').value.trim();
+            const receiverAddress = document.getElementById('receiverAddress').value.trim();
+            const remark = document.getElementById('orderRemark').value.trim();
+
+            if (!receiverName || !receiverPhone || !receiverAddress) {
+                showAlert('请填写完整的收货信息', 'warning');
+                return;
+            }
+
+            const items = cartItems.map(item => ({
+                medicineId: item.medicineId,
+                quantity: item.quantity
+            }));
+
+            const orderData = {
+                items: items,
+                receiverName: receiverName,
+                receiverPhone: receiverPhone,
+                receiverAddress: receiverAddress,
+                remark: remark || null
+            };
+
+            const result = await API.order.create(orderData);
+            if (result.success) {
+                showAlert('订单创建成功！', 'success');
+                await API.cart.clear();
+                setTimeout(() => {
+                    window.location.href = 'orders.html';
+                }, 1500);
+            } else {
+                showAlert(result.message || '订单创建失败', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

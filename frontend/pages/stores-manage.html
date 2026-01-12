@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>门店管理 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="../css/retro-style.css">
+    <style>
+        .store-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .store-table th, .store-table td { border: 2px solid var(--border-color); padding: 10px; text-align: left; }
+        .store-table th { background: var(--bg-color); color: var(--primary-color); }
+        .filter-bar { display: flex; gap: 15px; margin-bottom: 20px; }
+        .status-on { color: green; } .status-off { color: red; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: var(--paper-color); margin: 5% auto; padding: 30px; max-width: 500px; border: 3px solid var(--border-color); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">门店管理</div>
+            <nav><ul class="nav-menu">
+                <li><a href="admin.html">控制台</a></li>
+                <li><a href="stores-manage.html">门店管理</a></li>
+                <li><a href="#" onclick="logout()">退出</a></li>
+            </ul></nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">🏪 门店管理</h1>
+            <div class="decorative-line"></div>
+            <div class="filter-bar">
+                <button class="btn" onclick="openAddModal()">添加门店</button>
+            </div>
+            <table class="store-table">
+                <thead><tr><th>ID</th><th>名称</th><th>地址</th><th>电话</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+            <div id="pagination" style="margin-top:20px;text-align:center;"></div>
+        </div>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">添加门店</h2>
+            <form id="storeForm">
+                <input type="hidden" id="editId">
+                <div class="form-group"><label class="form-label">门店名称 *</label><input type="text" id="name" class="form-input" required></div>
+                <div class="form-group"><label class="form-label">地址</label><input type="text" id="address" class="form-input"></div>
+                <div class="form-group"><label class="form-label">联系电话</label><input type="text" id="phone" class="form-input"></div>
+                <div style="display:flex;gap:10px;margin-top:20px;">
+                    <button type="submit" class="btn">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/api.js?v=2"></script>
+    <script>
+        let currentPage = 1; const pageSize = 10;
+        if (!checkAuth()) window.location.href = '../login.html';
+        if (getUserInfo().role !== 3) { showAlert('需要管理员权限', 'error'); setTimeout(() => window.location.href = '../index.html', 2000); }
+        window.onload = () => loadStores();
+
+        async function loadStores() {
+            const result = await API.store.list(currentPage, pageSize);
+            if (result.success) { renderTable(result.data.records || []); renderPagination(result.data.total || 0); }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            if (!data.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">暂无数据</td></tr>'; return; }
+            tbody.innerHTML = data.map(item => `<tr>
+                <td>${item.id}</td><td>${item.name}</td><td>${item.address || '-'}</td><td>${item.phone || '-'}</td>
+                <td class="${item.status===1?'status-on':'status-off'}">${item.status===1?'营业':'停业'}</td>
+                <td><button class="btn btn-secondary" onclick="openEditModal(${item.id})">编辑</button>
+                    <button class="btn btn-secondary" onclick="deleteStore(${item.id})">删除</button></td>
+            </tr>`).join('');
+        }
+
+        function renderPagination(total) {
+            const pages = Math.ceil(total / pageSize);
+            document.getElementById('pagination').innerHTML = Array.from({length: pages}, (_, i) =>
+                `<button class="btn ${i+1===currentPage?'':'btn-secondary'}" onclick="goPage(${i+1})" style="margin:0 5px;">${i+1}</button>`).join('');
+        }
+
+        function goPage(p) { currentPage = p; loadStores(); }
+        function openAddModal() { document.getElementById('modalTitle').textContent = '添加门店'; document.getElementById('storeForm').reset(); document.getElementById('editId').value = ''; document.getElementById('editModal').style.display = 'block'; }
+        async function openEditModal(id) {
+            const result = await API.store.detail(id);
+            if (result.success) {
+                document.getElementById('modalTitle').textContent = '编辑门店';
+                document.getElementById('editId').value = result.data.id;
+                document.getElementById('name').value = result.data.name || '';
+                document.getElementById('address').value = result.data.address || '';
+                document.getElementById('phone').value = result.data.phone || '';
+                document.getElementById('editModal').style.display = 'block';
+            }
+        }
+        function closeModal() { document.getElementById('editModal').style.display = 'none'; }
+
+        document.getElementById('storeForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const data = { name: document.getElementById('name').value, address: document.getElementById('address').value || null, phone: document.getElementById('phone').value || null };
+            const result = id ? await API.store.update(id, data) : await API.store.add(data);
+            if (result.success) { showAlert(id ? '更新成功' : '添加成功', 'success'); closeModal(); loadStores(); }
+            else { showAlert(result.message || '操作失败', 'error'); }
+        };
+
+        async function deleteStore(id) {
+            if (!confirm('确定删除此门店？')) return;
+            const result = await API.store.delete(id);
+            if (result.success) { showAlert('删除成功', 'success'); loadStores(); }
+            else { showAlert(result.message || '删除失败', 'error'); }
+        }
+    </script>
+</body>
+</html>

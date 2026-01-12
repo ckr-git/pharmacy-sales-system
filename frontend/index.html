@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - 连锁药店销售系统</title>
+    <link rel="stylesheet" href="css/retro-style.css">
+</head>
+<body>
+    <!-- 头部 -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">连锁药店销售系统</div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="index.html">首页</a></li>
+                    <li><a href="pages/medicines.html">药品列表</a></li>
+                    <li><a href="pages/cart.html">购物车</a></li>
+                    <li><a href="pages/orders.html">我的订单</a></li>
+                    <li><a href="pages/profile.html">个人中心</a></li>
+                    <li><a href="#" onclick="logout()">退出</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <!-- 欢迎信息 -->
+        <div class="paper" style="margin-top: 30px;">
+            <h1 class="title">欢迎光临</h1>
+            <div class="decorative-line"></div>
+
+            <div id="welcomeInfo" style="text-align: center; margin: 30px 0;">
+                <p style="font-size: 20px; color: var(--primary-color); margin-bottom: 15px;">
+                    <strong id="userNickname"></strong>，您好！
+                </p>
+                <p style="font-size: 16px; color: var(--secondary-color);">
+                    当前积分：<span id="userPoints" class="badge badge-success">0</span>
+                </p>
+            </div>
+
+            <div class="decorative-line"></div>
+        </div>
+
+        <!-- 功能卡片 -->
+        <h2 class="subtitle" style="margin-top: 40px;">快速导航</h2>
+        <div class="grid">
+            <div class="card" onclick="window.location.href='pages/medicines.html'" style="cursor: pointer;">
+                <div class="card-title">🏥 浏览药品</div>
+                <div class="card-content">
+                    <p>查看所有在售药品，了解详细信息，选择您需要的药品。</p>
+                </div>
+            </div>
+
+            <div class="card" onclick="window.location.href='pages/orders.html'" style="cursor: pointer;">
+                <div class="card-title">📋 我的订单</div>
+                <div class="card-content">
+                    <p>查看您的订单历史，追踪订单状态。</p>
+                </div>
+            </div>
+
+            <div class="card" onclick="window.location.href='pages/profile.html'" style="cursor: pointer;">
+                <div class="card-title">👤 个人中心</div>
+                <div class="card-content">
+                    <p>管理个人信息，查看会员积分。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 公告信息 -->
+        <div class="paper" style="margin-top: 40px;">
+            <h2 class="subtitle">📢 系统公告</h2>
+            <div class="alert alert-info">
+                <p><strong>温馨提示：</strong></p>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li>购买处方药需要提供医生处方</li>
+                    <li>会员消费可累积积分，积分可抵扣现金</li>
+                    <li>订单满100元免配送费</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 系统特色 -->
+        <div class="paper" style="margin-top: 40px;">
+            <h2 class="subtitle">✨ 系统特色</h2>
+            <div class="grid">
+                <div style="padding: 20px; border-left: 4px solid var(--primary-color);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 10px;">🔒 安全可靠</h3>
+                    <p>采用JWT认证机制，保障账户安全</p>
+                </div>
+                <div style="padding: 20px; border-left: 4px solid var(--secondary-color);">
+                    <h3 style="color: var(--secondary-color); margin-bottom: 10px;">🎯 精准管理</h3>
+                    <p>多角色权限管理，职责分工明确</p>
+                </div>
+                <div style="padding: 20px; border-left: 4px solid var(--accent-color);">
+                    <h3 style="color: var(--accent-color); margin-bottom: 10px;">📊 数据完整</h3>
+                    <p>完整的订单追踪和库存管理</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="decorative-line"></div>
+            <p style="margin: 20px 0;">连锁药店销售管理系统</p>
+            <p style="font-size: 14px; opacity: 0.8;">Modern Pharmacy Management with Retro Style</p>
+            <div class="ornament" style="margin-top: 15px;">◆ ◇ ◆</div>
+        </div>
+    </footer>
+
+    <script src="js/api.js?v=2"></script>
+    <script>
+        // 检查登录状态
+        if (!checkAuth()) {
+            window.location.href = 'login.html';
+        }
+
+        // 加载用户信息
+        window.onload = function() {
+            const userInfo = getUserInfo();
+            if (userInfo) {
+                document.getElementById('userNickname').textContent = userInfo.nickname || userInfo.username;
+                document.getElementById('userPoints').textContent = userInfo.points || 0;
+
+                // 如果是管理员或员工，显示管理入口
+                if (userInfo.role === 3 || userInfo.role === 2) {
+                    addAdminLink(userInfo.role);
+                }
+            }
+
+            // 加载最新用户信息
+            loadUserInfo();
+        };
+
+        // 添加管理入口
+        function addAdminLink(role) {
+            const navMenu = document.querySelector('.nav-menu');
+            const adminLi = document.createElement('li');
+            const adminLink = document.createElement('a');
+
+            if (role === 3) {
+                adminLink.href = 'pages/admin.html';
+                adminLink.textContent = '管理后台';
+            } else {
+                adminLink.href = 'pages/staff.html';
+                adminLink.textContent = '员工后台';
+            }
+
+            adminLi.appendChild(adminLink);
+            navMenu.insertBefore(adminLi, navMenu.lastElementChild);
+        }
+
+        // 加载用户信息
+        async function loadUserInfo() {
+            const result = await API.user.getInfo();
+            if (result.success) {
+                const userInfo = {
+                    userId: result.data.id,
+                    username: result.data.username,
+                    nickname: result.data.nickname,
+                    role: result.data.role,
+                    points: result.data.points
+                };
+                setUserInfo(userInfo);
+                document.getElementById('userPoints').textContent = result.data.points || 0;
+            }
+        }
+    </script>
+</body>
+</html>
