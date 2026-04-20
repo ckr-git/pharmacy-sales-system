@@ -173,7 +173,10 @@ python -m http.server 8081
 - `POST /api/user/register` - 用户注册
 - `POST /api/user/login` - 用户登录
 - `GET /api/user/info` - 获取用户信息
-- `PUT /api/user/update` - 更新用户信息
+- `PUT /api/user/update` - 更新当前用户信息
+- `GET /api/user/list` - 管理员查询用户列表
+- `PUT /api/user/{id}` - 管理员更新指定用户资料
+- `PUT /api/user/{id}/status` - 管理员更新用户状态
 
 ### 药品接口
 - `GET /api/medicine/list` - 分页查询药品列表

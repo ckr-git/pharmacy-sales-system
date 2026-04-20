@@ -89,10 +89,12 @@ npx http-server -p 8081
 
 ### 3. 管理员功能
 - ✅ 管理控制台
-- 📋 用户管理（需后端支持）
-- 📋 药品管理（需后端支持）
-- 📋 订单管理（需后端支持）
-- 📋 数据统计（需后端支持）
+- ✅ 用户管理（支持状态切换与管理员编辑用户资料）
+- ✅ 药品管理
+- ✅ 订单管理
+- ✅ 数据统计
+- ✅ 门店管理
+- ✅ 库存管理
 
 *注：标记为📋的功能需要后端添加对应的API接口*
 
@@ -134,6 +136,15 @@ Body: User对象
 - 门店相关：`/api/store/*`
 - 库存相关：`/api/inventory/*`
 - 统计相关：`/api/statistics/*`
+
+### 已验证的管理页
+
+- `pages/users-manage.html`：用户列表、状态切换、管理员编辑资料
+- `pages/medicines-manage.html`：药品列表与占位兜底显示
+- `pages/orders-manage.html`：订单搜索、详情、发货
+- `pages/stores-manage.html`：门店列表与编辑保存
+- `pages/inventory.html`：库存预警、编辑保存、坏关联兜底显示
+- `pages/statistics.html`：统计页路由与 dashboard 数据展示
 
 ## 配置说明
 

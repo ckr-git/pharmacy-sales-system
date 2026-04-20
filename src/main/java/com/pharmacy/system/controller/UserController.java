@@ -47,7 +47,7 @@ public class UserController {
         User user = new User();
         user.setUsername(EscapeUtil.escapeHtml4(request.getUsername()));
         user.setPassword(DigestUtil.md5Hex(request.getPassword())); // MD5加密
-        user.setNickname(EscapeUtil.escapeHtml4(request.getNickname()));
+        user.setNickname(request.getNickname());
         user.setPhone(request.getPhone());
         user.setRole(1); // 默认顾客角色
         user.setStatus(1);
@@ -143,12 +143,38 @@ public class UserController {
         return Result.success(result);
     }
 
+    @RequireRole(3)
+    @PutMapping("/{id}")
+    public Result<String> adminUpdateUser(@PathVariable Long id, @RequestBody AdminUpdateUserRequest request) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            return Result.error("用户不存在");
+        }
+        if (request.getUsername() != null) {
+            user.setUsername(request.getUsername());
+        }
+        if (request.getNickname() != null) {
+            user.setNickname(request.getNickname());
+        }
+        if (request.getPhone() != null) {
+            user.setPhone(request.getPhone());
+        }
+        userMapper.updateById(user);
+        return Result.success("更新成功");
+    }
+
     /**
      * 管理员更新用户状态
      */
     @RequireRole(3)
     @PutMapping("/{id}/status")
-    public Result<String> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
+    public Result<String> updateStatus(@RequestHeader("Authorization") String token,
+                                       @PathVariable Long id,
+                                       @RequestParam Integer status) {
+        Long currentUserId = jwtUtil.getUserIdFromToken(token.replace("Bearer ", ""));
+        if (currentUserId.equals(id) && status == 0) {
+            return Result.error(400, "不能禁用当前管理员账号");
+        }
         User user = userMapper.selectById(id);
         if (user == null) {
             return Result.error("用户不存在");
@@ -157,6 +183,13 @@ public class UserController {
         userMapper.updateById(user);
         return Result.success(status == 1 ? "已启用" : "已禁用");
     }
+}
+
+@Data
+class AdminUpdateUserRequest {
+    private String username;
+    private String nickname;
+    private String phone;
 }
 
 @Data

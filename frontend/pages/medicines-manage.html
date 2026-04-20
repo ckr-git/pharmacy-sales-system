@@ -135,26 +135,29 @@
         function renderTable(data) {
             const tbody = document.getElementById('tableBody');
             if (!data.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">暂无数据</td></tr>'; return; }
-            let html = '';
-            data.forEach(item => {
-                html += `<tr>
-                    <td>${item.id}</td>
-                    <td>${item.name}</td>
-                    <td>${item.code || '-'}</td>
-                    <td>${item.specification || '-'}</td>
-                    <td>¥${parseFloat(item.price).toFixed(2)}</td>
-                    <td>${item.manufacturer || '-'}</td>
-                    <td class="${item.status===1?'status-on':'status-off'}">${item.status===1?'上架':'下架'}</td>
-                    <td>
-                        <button class="btn btn-secondary" onclick="openEditModal(${item.id})">编辑</button>
-                        <button class="btn btn-secondary" onclick="toggleStatus(${item.id},${item.status})">
-                            ${item.status===1?'下架':'上架'}
-                        </button>
-                        <button class="btn btn-secondary" onclick="deleteItem(${item.id})">删除</button>
-                    </td>
-                </tr>`;
-            });
-            tbody.innerHTML = html;
+            tbody.innerHTML = data.map(item => renderRow(item)).join('');
+        }
+
+        function renderRow(item) {
+            const code = item.code ? item.code.trim() : `MED${String(item.id).padStart(3, '0')}`;
+            const specification = item.specification ? item.specification.trim() : (item.unit ? item.unit.trim() : '规格待完善');
+            const manufacturer = item.manufacturer ? item.manufacturer.trim() : '厂家待完善';
+            return `<tr>
+                <td>${item.id}</td>
+                <td>${item.name}</td>
+                <td>${code}</td>
+                <td>${specification}</td>
+                <td>¥${parseFloat(item.price).toFixed(2)}</td>
+                <td>${manufacturer}</td>
+                <td class="${item.status===1?'status-on':'status-off'}">${item.status===1?'上架':'下架'}</td>
+                <td>
+                    <button class="btn btn-secondary" onclick="openEditModal(${item.id})">编辑</button>
+                    <button class="btn btn-secondary" onclick="toggleStatus(${item.id},${item.status})">
+                        ${item.status===1?'下架':'上架'}
+                    </button>
+                    <button class="btn btn-secondary" onclick="deleteItem(${item.id})">删除</button>
+                </td>
+            </tr>`;
         }
 
         function renderPagination(total) {

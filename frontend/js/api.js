@@ -126,6 +126,12 @@ const API = {
         // 管理员更新用户状态
         updateStatus: async (id, status) => {
             return await apiRequest(`/user/${id}/status?status=${status}`, { method: 'PUT' });
+        },
+        updateByAdmin: async (id, data) => {
+            return await apiRequest(`/user/${id}`, {
+                method: 'PUT',
+                body: JSON.stringify(data)
+            });
         }
     },
 

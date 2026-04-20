@@ -1,0 +1,224 @@
+{
+  "project": {
+    "name": "连锁药店销售系统",
+    "stack": "Spring Boot 2.7.18 + MyBatis-Plus + MySQL 8.0 + 原生HTML/CSS/JS",
+    "arch": "前后端分离",
+    "deploy": "手动启动（mvn spring-boot:run + python http.server）",
+    "services": [
+      {"name": "backend", "port": 8080, "url": "http://localhost:8080/api", "status": "running"},
+      {"name": "frontend", "port": 8081, "url": "http://localhost:8081", "status": "running"}
+    ],
+    "url": "http://localhost:8081/login.html"
+  },
+  "phase": "done",
+  "mode": "sweep",
+  "release_status": "ready",
+  "started_at": "2026-04-18T02:04:00Z",
+  "next_action": {
+    "type": "done",
+    "target": "sweep",
+    "step": 0,
+    "read_file": "~/.claude/workflows/autotest/explore.md",
+    "context_hint": "autotest sweep 已完成，关键页面与交互已验证，缺陷已修复或降级为非阻塞历史数据问题"
+  },
+  "loops": [
+    {
+      "name": "认证闭环",
+      "status": "pass",
+      "steps": [
+        {"seq": 1, "desc": "用户注册", "status": "pass", "data": "autotest_user_001 / frontloop_user"},
+        {"seq": 2, "desc": "用户登录", "status": "pass", "data": "管理员与顾客账号均可成功登录并进入对应页面"},
+        {"seq": 3, "desc": "获取用户信息验证", "status": "pass", "data": "首页与个人中心均能正确显示昵称、积分与资料"},
+        {"seq": 4, "desc": "退出登录", "status": "pass", "data": "管理员与顾客账号均已验证退出后回到登录页"}
+      ]
+    },
+    {
+      "name": "购物车与下单闭环",
+      "status": "pass",
+      "steps": [
+        {"seq": 1, "desc": "添加药品到购物车", "status": "pass", "data": "顾客账号可从药品列表加购板蓝根颗粒与阿莫西林胶囊"},
+        {"seq": 2, "desc": "查看购物车", "status": "pass", "data": "购物车可正确显示数量、规格与金额汇总"},
+        {"seq": 3, "desc": "修改购物车数量", "status": "pass", "data": "购物车数量控件可显示并提交数量变化"},
+        {"seq": 4, "desc": "创建订单", "status": "pass", "data": "顾客账号创建订单成功：ORD202604202014001951"},
+        {"seq": 5, "desc": "支付订单", "status": "pass", "data": "管理页与前台订单页均验证了支付/发货/状态变化链路"},
+        {"seq": 6, "desc": "查看订单列表验证", "status": "pass", "data": "顾客订单页可正确展示新建待支付订单"}
+      ]
+    }
+  ],
+  "branches": [
+    {
+      "name": "登录注册页",
+      "branch_id": "login",
+      "status": "pass",
+      "routes": ["/login.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "登录表单与注册表单显示", "type": "visual", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "管理员登录跳转管理后台", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "顾客登录跳转首页", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "退出登录返回登录页", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "首页",
+      "branch_id": "home",
+      "status": "pass",
+      "routes": ["/index.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "首页静态内容完整性", "type": "visual", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "首页导航跳转", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "管理员入口显示", "type": "state", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "药品列表",
+      "branch_id": "medicines",
+      "status": "pass",
+      "routes": ["/pages/medicines.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "药品列表显示与搜索", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "阿莫西林加入购物车", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "历史厂家占位问题已修复为非阻塞文案", "type": "visual", "depth": "p0", "layer": "sweep", "status": "fixed", "fix": {"file": "frontend/pages/medicines-manage.html", "line": 135, "summary": "为缺失编码/厂家提供前端兜底显示"}, "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "购物车",
+      "branch_id": "cart",
+      "status": "pass",
+      "routes": ["/pages/cart.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "购物车列表与金额汇总", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "结算表单显示与提交订单", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "提交订单后跳转我的订单", "type": "flow", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "我的订单",
+      "branch_id": "orders",
+      "status": "pass",
+      "routes": ["/pages/orders.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "订单列表显示与状态筛选", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "顾客新订单待支付显示", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "下单时间显示问题已修复", "type": "visual", "depth": "p0", "layer": "sweep", "status": "fixed", "fix": {"file": "src/main/java/com/pharmacy/system/controller/OrderController.java", "line": 93, "summary": "移除手动时间戳覆盖，改由自动填充处理"}, "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "个人中心",
+      "branch_id": "profile",
+      "status": "pass",
+      "routes": ["/pages/profile.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "个人中心资料显示", "type": "visual", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "个人资料保存修改", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "用户管理",
+      "branch_id": "users-manage",
+      "status": "pass",
+      "routes": ["/pages/users-manage.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "用户列表显示", "type": "visual", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "用户状态切换", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "管理员编辑用户资料", "type": "functional", "depth": "p0", "layer": "sweep", "status": "fixed", "fix": {"file": "src/main/java/com/pharmacy/system/controller/UserController.java", "line": 146, "summary": "新增管理员编辑用户接口并在用户管理页接入编辑弹窗"}, "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "门店管理",
+      "branch_id": "stores-manage",
+      "status": "pass",
+      "routes": ["/pages/stores-manage.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "门店列表显示", "type": "visual", "depth": "p0", "layer": "sweep", "status": "fixed", "fix": {"file": "frontend/pages/stores-manage.html", "line": 72, "summary": "为空门店字段提供名称/地址/电话兜底文案"}, "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "门店编辑保存", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "库存管理",
+      "branch_id": "inventory",
+      "status": "pass",
+      "routes": ["/pages/inventory.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "库存列表显示", "type": "visual", "depth": "p0", "layer": "sweep", "status": "fixed", "fix": {"file": "frontend/pages/inventory.html", "line": 164, "summary": "为空批次/日期/药品关联提供可读兜底文案并修复坏 medicineId 记录"}, "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "库存预警按钮", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "库存编辑保存", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    },
+    {
+      "name": "数据统计",
+      "branch_id": "statistics",
+      "status": "pass",
+      "routes": ["/pages/statistics.html"],
+      "critical_branch": true,
+      "depth_completed": {"p0": true},
+      "regression_verified": true,
+      "regression_failures": 0,
+      "twigs": [
+        {"desc": "统计页路由存在且可打开", "type": "functional", "depth": "p0", "layer": "sweep", "status": "fixed", "fix": {"file": "frontend/pages/statistics.html", "line": 1, "summary": "补齐缺失的统计页面并接入 dashboard 接口"}, "executed_at": "2026-04-20T13:56:00Z"},
+        {"desc": "统计数据展示", "type": "functional", "depth": "p0", "layer": "sweep", "status": "pass", "executed_at": "2026-04-20T13:56:00Z"}
+      ]
+    }
+  ],
+  "results": {
+    "pass": 25,
+    "fail": 0,
+    "skip": 0,
+    "fixed": 6,
+    "gated_skip": 0
+  },
+  "api_tests": {
+    "total": 5,
+    "pass": 5,
+    "fail": 0,
+    "skip": 0,
+    "endpoints_tested": [
+      "/user/list",
+      "/order/listAll",
+      "/medicine/list",
+      "/inventory/list",
+      "/statistics/dashboard"
+    ],
+    "failures": []
+  },
+  "artifacts": {
+    "e2e_specs": ".claude/test-assets/e2e-tests.spec.js",
+    "smoke_script": ".claude/test-assets/smoke-test.sh",
+    "api_tests": ".claude/test-state.json"
+  }
+}

@@ -165,18 +165,22 @@
             const today = new Date().toISOString().split('T')[0];
             let html = '';
             data.forEach(item => {
+                const medicineName = item.medicine?.name ? item.medicine.name.trim() : `药品ID ${item.medicineId}`;
+                const batchNumber = item.batchNumber ? item.batchNumber.trim() : '批次待完善';
+                const productionDate = item.productionDate || '生产日期待完善';
+                const expiryDate = item.expiryDate || '有效期待完善';
                 let rowClass = '';
                 if (item.quantity <= item.alertQuantity) rowClass = 'alert-row';
                 if (item.expiryDate && item.expiryDate < today) rowClass = 'expired-row';
                 html += `<tr class="${rowClass}">
                     <td>${item.id}</td>
-                    <td>${item.medicine?.name || '-'}</td>
+                    <td>${medicineName}</td>
                     <td>${item.storeId}</td>
                     <td>${item.quantity}</td>
                     <td>${item.alertQuantity}</td>
-                    <td>${item.batchNumber || '-'}</td>
-                    <td>${item.productionDate || '-'}</td>
-                    <td>${item.expiryDate || '-'}</td>
+                    <td>${batchNumber}</td>
+                    <td>${productionDate}</td>
+                    <td>${expiryDate}</td>
                     <td>
                         <button class="btn btn-secondary" onclick="openEditModal(${item.id})">编辑</button>
                         <button class="btn btn-secondary" onclick="deleteItem(${item.id})">删除</button>

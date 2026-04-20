@@ -14,6 +14,8 @@
         .user-table tr:hover { background: var(--bg-color); }
         .filter-bar { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
         .status-on { color: green; } .status-off { color: red; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: var(--paper-color); margin: 10% auto; padding: 30px; max-width: 420px; border: 3px solid var(--border-color); }
     </style>
 </head>
 <body>
@@ -50,6 +52,31 @@
         </div>
     </div>
 
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h2>编辑用户</h2>
+            <form id="userForm">
+                <input type="hidden" id="editUserId">
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <input type="text" id="editUsername" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">昵称</label>
+                    <input type="text" id="editNickname" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">手机号</label>
+                    <input type="text" id="editPhone" class="form-input">
+                </div>
+                <div style="display:flex;gap:10px;margin-top:20px;">
+                    <button type="submit" class="btn">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <footer class="footer">
         <div class="footer-content"><p>连锁药店销售管理系统 - 用户管理</p></div>
     </footer>
@@ -82,15 +109,19 @@
             }
             let html = '';
             data.forEach(item => {
+                const username = item.username ? item.username.trim() : `用户${item.id}`;
+                const nickname = item.nickname && item.nickname !== '????' ? item.nickname.trim() : `用户${item.id}`;
+                const phone = item.phone ? item.phone.trim() : '电话待完善';
                 html += `<tr>
                     <td>${item.id}</td>
-                    <td>${item.username}</td>
-                    <td>${item.nickname || '-'}</td>
-                    <td>${item.phone || '-'}</td>
+                    <td>${username}</td>
+                    <td>${nickname}</td>
+                    <td>${phone}</td>
                     <td>${ROLE_MAP[item.role] || '-'}</td>
                     <td>${item.points || 0}</td>
                     <td class="${item.status===1?'status-on':'status-off'}">${item.status===1?'正常':'禁用'}</td>
                     <td>
+                        <button class="btn btn-secondary" onclick="openEditModal(${item.id}, '${username.replace(/'/g, "\\'")}', '${nickname.replace(/'/g, "\\'")}', '${phone.replace(/'/g, "\\'")}')">编辑</button>
                         <button class="btn btn-secondary" onclick="toggleStatus(${item.id},${item.status})">
                             ${item.status===1?'禁用':'启用'}
                         </button>
@@ -111,10 +142,44 @@
 
         function goPage(p) { currentPage = p; loadUsers(); }
 
+        function openEditModal(id, username, nickname, phone) {
+            document.getElementById('editUserId').value = id;
+            document.getElementById('editUsername').value = username.startsWith('用户') ? '' : username;
+            document.getElementById('editNickname').value = nickname.startsWith('用户') ? '' : nickname;
+            document.getElementById('editPhone').value = phone === '电话待完善' ? '' : phone;
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        document.getElementById('userForm').onsubmit = async (event) => {
+            event.preventDefault();
+            const id = document.getElementById('editUserId').value;
+            const payload = {
+                username: document.getElementById('editUsername').value.trim() || `user_${id}`,
+                nickname: document.getElementById('editNickname').value.trim() || `用户${id}`,
+                phone: document.getElementById('editPhone').value.trim() || null
+            };
+            const result = await API.user.updateByAdmin(id, payload);
+            if (result.success) {
+                showAlert('更新成功', 'success');
+                closeModal();
+                loadUsers();
+            } else {
+                showAlert(result.message || '操作失败', 'error');
+            }
+        };
+
         async function toggleStatus(id, currentStatus) {
+            if (id === getUserInfo().userId) {
+                showAlert('不能修改当前管理员自己的状态', 'warning');
+                return;
+            }
             const newStatus = currentStatus === 1 ? 0 : 1;
             const result = await API.user.updateStatus(id, newStatus);
-            if (result.success) { showAlert(result.data, 'success'); loadUsers(); }
+            if (result.success) { showAlert(result.message || '更新成功', 'success'); loadUsers(); }
             else { showAlert(result.message || '操作失败', 'error'); }
         }
     </script>
